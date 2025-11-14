@@ -1,0 +1,72 @@
+import os
+import shutil
+import logging
+from tkinter import Tk, filedialog
+
+# === Setup Logging ===
+logging.basicConfig(filename='file_organizer.log', level=logging.INFO,
+                    format='%(asctime)s - %(levelname)s - %(message)s')
+
+# === Folder categories and extensions ===
+FILE_TYPES = {
+    "Documents": [".pdf", ".docx", ".txt", ".pptx", ".xlsx"],
+    "Images": [".jpg", ".jpeg", ".png", ".gif", ".bmp"],
+    "Videos": [".mp4", ".mov", ".avi", ".mkv"],
+    "Music": [".mp3", ".wav", ".aac"],
+    "Archives": [".zip", ".rar", ".tar", ".gz"],
+    "Others": []
+}
+
+# === Function to organize files ===
+def organize_files(target_folder):
+    """Scans and organizes files in the given folder into subfolders by type."""
+    try:
+        if not os.path.exists(target_folder):
+            print("⚠️ Folder not found!")
+            return
+
+        file_count = 0
+        for filename in os.listdir(target_folder):
+            file_path = os.path.join(target_folder, filename)
+
+            # Skip directories
+            if os.path.isdir(file_path):
+                continue
+
+            # Identify file type and move file
+            _, ext = os.path.splitext(filename)
+            moved = False
+            for folder, extensions in FILE_TYPES.items():
+                if ext.lower() in extensions:
+                    dest_folder = os.path.join(target_folder, folder)
+                    os.makedirs(dest_folder, exist_ok=True)
+                    shutil.move(file_path, os.path.join(dest_folder, filename))
+                    logging.info(f"Moved: {filename} → {folder}")
+                    file_count += 1
+                    moved = True
+                    break
+
+            # If no match, move to "Others"
+            if not moved:
+                other_folder = os.path.join(target_folder, "Others")
+                os.makedirs(other_folder, exist_ok=True)
+                shutil.move(file_path, os.path.join(other_folder, filename))
+                logging.info(f"Moved: {filename} → Others")
+                file_count += 1
+
+        print(f"✅ Files organized successfully! ({file_count} files moved)")
+
+    except Exception as e:
+        logging.error(f"Error: {e}")
+        print(f"❌ An error occurred: {e}")
+
+# === Run this cell in Jupyter Notebook ===
+print("📂 Select a folder to organize...")
+Tk().withdraw()  # Hide the main Tkinter window
+target_folder = filedialog.askdirectory(title="Select Folder to Organize")
+
+if target_folder:
+    print(f"📁 Selected folder: {target_folder}")
+    organize_files(target_folder)
+else:
+    print("❌ No folder selected. Exiting.")
